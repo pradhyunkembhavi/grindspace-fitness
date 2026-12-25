@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import AppError from '../utils/AppError.js';
 import {
   isEmailConfigured,
+  maskEmail,
   sendPasswordResetEmail,
 } from './emailService.js';
 
@@ -87,6 +88,7 @@ export const authenticateUser = async ({ email, password }) => {
 
 export const requestPasswordReset = async (email) => {
   if (!isEmailConfigured()) {
+    console.warn('[PasswordReset] Request rejected: Resend environment variables not configured.');
     throw new AppError(
       'Email delivery is not configured on the server. Password reset emails cannot be sent yet.',
       503
@@ -102,6 +104,10 @@ export const requestPasswordReset = async (email) => {
 
   // Prevent email enumeration: silently succeed for unknown or suspended accounts.
   if (!user || user.accountStatus === 'SUSPENDED') {
+    console.info('[PasswordReset] Request skipped (no active user):', {
+      to: maskEmail(normalizedEmail),
+      reason: !user ? 'user_not_found' : 'account_suspended',
+    });
     return;
   }
 
@@ -109,6 +115,11 @@ export const requestPasswordReset = async (email) => {
   user.resetPasswordTokenHash = hashResetToken(rawToken);
   user.resetPasswordExpiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
   await user.save();
+
+  console.info('[PasswordReset] Token generated, dispatching email:', {
+    userId: String(user._id),
+    to: maskEmail(user.email),
+  });
 
   const resetUrl = `${getFrontendBaseUrl()}/reset-password?token=${rawToken}`;
   await sendPasswordResetEmail({

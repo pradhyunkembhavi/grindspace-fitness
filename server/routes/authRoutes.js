@@ -11,6 +11,7 @@ import { protect, requireDatabase } from '../middleware/authMiddleware.js';
 import {
   authRateLimiter,
   passwordResetRateLimiter,
+  passwordResetConfirmRateLimiter,
 } from '../middleware/rateLimiter.js';
 
 const router = Router();
@@ -26,7 +27,7 @@ router.post(
 );
 router.post(
   '/reset-password',
-  passwordResetRateLimiter,
+  passwordResetConfirmRateLimiter,
   requireDatabase,
   resetPassword
 );

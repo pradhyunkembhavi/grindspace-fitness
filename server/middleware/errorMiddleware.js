@@ -26,6 +26,14 @@ export const errorHandler = (err, _req, res, _next) => {
     message = 'An unexpected server error occurred.';
   }
 
+  if (statusCode >= 500) {
+    console.error('[ServerError]', {
+      statusCode,
+      name: err.name,
+      message: err.message,
+    });
+  }
+
   const response = {
     success: false,
     message,

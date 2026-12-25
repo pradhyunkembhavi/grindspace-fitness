@@ -7,7 +7,7 @@ import {
   requestPasswordReset,
   resetPasswordWithToken,
 } from '../services/authService.js';
-import { isEmailConfigured } from '../services/emailService.js';
+import { isEmailConfigured, maskEmail } from '../services/emailService.js';
 
 const sha256 = (val) => crypto.createHash('sha256').update(val).digest('hex');
 
@@ -21,6 +21,12 @@ test('isEmailConfigured returns false when RESEND_API_KEY or EMAIL_FROM is missi
 
   if (prevKey !== undefined) process.env.RESEND_API_KEY = prevKey;
   if (prevFrom !== undefined) process.env.EMAIL_FROM = prevFrom;
+});
+
+test('maskEmail masks personal email addresses for safe server logs', () => {
+  assert.equal(maskEmail('pradhyun@example.com'), 'pr***@example.com');
+  assert.equal(maskEmail('a@domain.in'), 'a***@domain.in');
+  assert.equal(maskEmail('invalid'), '***');
 });
 
 test('requestPasswordReset rejects with 503 when Resend is not configured', async () => {

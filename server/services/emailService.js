@@ -3,6 +3,13 @@ import AppError from '../utils/AppError.js';
 
 const isPlaceholder = (value) => /^(YOUR_|REPLACE_|CHANGE_ME)/i.test(value || '');
 
+export const maskEmail = (email = '') => {
+  const [local = '', domain = ''] = String(email).trim().split('@');
+  if (!domain) return '***';
+  const visible = local.slice(0, 2);
+  return `${visible}***@${domain}`;
+};
+
 export const isEmailConfigured = () => {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.EMAIL_FROM?.trim();
@@ -81,21 +88,51 @@ const buildPasswordResetHtml = ({ fullName, resetUrl }) => {
 
 export const sendPasswordResetEmail = async ({ toEmail, fullName, resetUrl }) => {
   if (!isEmailConfigured()) {
+    console.warn('[PasswordReset][Resend] Email service is not configured (missing RESEND_API_KEY or EMAIL_FROM).');
     throw new AppError(
       'Email delivery service (RESEND_API_KEY, EMAIL_FROM) is not configured yet.',
       503
     );
   }
 
-  const resend = new Resend(process.env.RESEND_API_KEY.trim());
-  const { error } = await resend.emails.send({
-    from: process.env.EMAIL_FROM.trim(),
-    to: [toEmail],
-    subject: 'Reset Your Grindspace Fitness Password',
-    html: buildPasswordResetHtml({ fullName, resetUrl }),
-  });
+  const fromAddress = process.env.EMAIL_FROM.trim();
+  const fromDomain = fromAddress.includes('@') ? fromAddress.split('@')[1] : 'unknown';
 
-  if (error) {
+  try {
+    const resend = new Resend(process.env.RESEND_API_KEY.trim());
+    const { data, error } = await resend.emails.send({
+      from: fromAddress,
+      to: [toEmail],
+      subject: 'Reset Your Grindspace Fitness Password',
+      html: buildPasswordResetHtml({ fullName, resetUrl }),
+    });
+
+    if (error) {
+      console.error('[PasswordReset][Resend] Send rejected:', {
+        name: error.name,
+        statusCode: error.statusCode,
+        message: error.message,
+        fromDomain,
+        to: maskEmail(toEmail),
+      });
+      throw new AppError('Unable to send password reset email right now.', 502);
+    }
+
+    console.info('[PasswordReset][Resend] Email accepted:', {
+      emailId: data?.id || null,
+      fromDomain,
+      to: maskEmail(toEmail),
+    });
+  } catch (err) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    console.error('[PasswordReset][Resend] Unexpected transport error:', {
+      name: err?.name,
+      message: err?.message,
+      fromDomain,
+      to: maskEmail(toEmail),
+    });
     throw new AppError('Unable to send password reset email right now.', 502);
   }
 };
