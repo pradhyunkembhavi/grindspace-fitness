@@ -1,4 +1,9 @@
-import { registerUser, authenticateUser } from '../services/authService.js';
+import {
+  registerUser,
+  authenticateUser,
+  requestPasswordReset,
+  resetPasswordWithToken,
+} from '../services/authService.js';
 import User from '../models/User.js';
 import {
   AUTH_COOKIE_NAME,
@@ -80,19 +85,25 @@ export const getMe = async (req, res, next) => {
 
 export const forgotPassword = async (req, res, next) => {
   try {
-    const email = req.body?.email?.trim();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide a valid registered email address.',
-      });
-    }
+    await requestPasswordReset(req.body?.email);
 
-    // Email delivery provider is not configured in this environment.
-    return res.status(501).json({
-      success: false,
+    res.status(200).json({
+      success: true,
       message:
-        'Email delivery is not configured on the server. Password reset emails cannot be sent yet.',
+        'If an active account exists for this email, a password reset link has been sent.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    await resetPasswordWithToken(req.body || {});
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successful. Please log in with your new password.',
     });
   } catch (error) {
     next(error);

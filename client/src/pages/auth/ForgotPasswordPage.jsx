@@ -10,7 +10,8 @@ import { forgotPasswordRequest } from '../../services/authService';
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
-  const [serverMessage, setServerMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -21,14 +22,15 @@ export default function ForgotPasswordPage() {
     }
 
     setError('');
-    setServerMessage('');
+    setSuccessMessage('');
+    setServerError('');
     setSubmitting(true);
 
     try {
       const data = await forgotPasswordRequest({ email });
-      setServerMessage(data.message);
+      setSuccessMessage(data.message);
     } catch (err) {
-      setServerMessage(err.message);
+      setServerError(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -45,16 +47,25 @@ export default function ForgotPasswordPage() {
           FORGOT PASSWORD
         </h1>
         <p className="font-body text-sm text-on-surface-variant">
-          We will help you regain access to your Grindspace Fitness account.
+          We will send a secure 15-minute reset link to your registered email.
         </p>
       </div>
 
-      {serverMessage && (
+      {successMessage && (
+        <div
+          role="status"
+          className="rounded-[10px] border border-success/40 bg-success-container/40 px-4 py-3 text-xs text-on-success-container"
+        >
+          {successMessage}
+        </div>
+      )}
+
+      {serverError && (
         <div
           role="alert"
           className="rounded-[10px] border border-warning/40 bg-warning-container/40 px-4 py-3 text-xs text-on-warning-container"
         >
-          {serverMessage}
+          {serverError}
         </div>
       )}
 
@@ -71,13 +82,14 @@ export default function ForgotPasswordPage() {
           onChange={(e) => {
             setEmail(e.target.value);
             if (error) setError('');
-            if (serverMessage) setServerMessage('');
+            if (successMessage) setSuccessMessage('');
+            if (serverError) setServerError('');
           }}
           error={error}
         />
 
         <PrimaryButton type="submit" fullWidth disabled={submitting} className="mt-2">
-          {submitting ? <LoadingIndicator label="Checking..." /> : 'Request Reset Link'}
+          {submitting ? <LoadingIndicator label="Sending..." /> : 'Request Reset Link'}
         </PrimaryButton>
       </form>
 

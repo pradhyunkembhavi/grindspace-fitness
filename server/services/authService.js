@@ -1,8 +1,22 @@
+import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import User from '../models/User.js';
 import AppError from '../utils/AppError.js';
+import {
+  isEmailConfigured,
+  sendPasswordResetEmail,
+} from './emailService.js';
 
 const SALT_ROUNDS = 12;
+const RESET_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 minutes
+
+const hashResetToken = (rawToken) =>
+  crypto.createHash('sha256').update(rawToken).digest('hex');
+
+const getFrontendBaseUrl = () => {
+  const raw = process.env.CLIENT_URL || 'http://localhost:5173';
+  return raw.split(',')[0].trim().replace(/\/+$/, '');
+};
 
 export const registerUser = async ({
   fullName,
@@ -69,4 +83,79 @@ export const authenticateUser = async ({ email, password }) => {
   }
 
   return user;
+};
+
+export const requestPasswordReset = async (email) => {
+  if (!isEmailConfigured()) {
+    throw new AppError(
+      'Email delivery is not configured on the server. Password reset emails cannot be sent yet.',
+      503
+    );
+  }
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    throw new AppError('Please provide a valid registered email address.', 400);
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
+
+  // Prevent email enumeration: silently succeed for unknown or suspended accounts.
+  if (!user || user.accountStatus === 'SUSPENDED') {
+    return;
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  user.resetPasswordTokenHash = hashResetToken(rawToken);
+  user.resetPasswordExpiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+  await user.save();
+
+  const resetUrl = `${getFrontendBaseUrl()}/reset-password?token=${rawToken}`;
+  await sendPasswordResetEmail({
+    toEmail: user.email,
+    fullName: user.fullName,
+    resetUrl,
+  });
+};
+
+export const resetPasswordWithToken = async ({
+  token,
+  password,
+  confirmPassword,
+}) => {
+  if (!token || !String(token).trim()) {
+    throw new AppError('Password reset token is required.', 400);
+  }
+
+  if (!password || password.length < 8) {
+    throw new AppError('Password must be at least 8 characters long.', 400);
+  }
+
+  if (password !== confirmPassword) {
+    throw new AppError('Password and confirmPassword do not match.', 400);
+  }
+
+  const tokenHash = hashResetToken(String(token).trim());
+
+  const user = await User.findOne({
+    resetPasswordTokenHash: tokenHash,
+    resetPasswordExpiresAt: { $gt: new Date() },
+  }).select('+passwordHash +resetPasswordTokenHash +resetPasswordExpiresAt');
+
+  if (!user) {
+    throw new AppError('Password reset link is invalid or has expired.', 400);
+  }
+
+  if (user.accountStatus === 'SUSPENDED') {
+    user.resetPasswordTokenHash = null;
+    user.resetPasswordExpiresAt = null;
+    await user.save();
+    throw new AppError('Your account has been suspended. Please contact support.', 403);
+  }
+
+  user.passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+  user.resetPasswordTokenHash = null;
+  user.resetPasswordExpiresAt = null;
+  user.tokenVersion += 1; // Invalidate all existing JWT sessions
+  await user.save();
 };

@@ -8,6 +8,7 @@ import MembershipPlansPage from './pages/public/MembershipPlansPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import LoginPage from './pages/auth/LoginPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import CheckoutPage from './pages/checkout/CheckoutPage';
 import PaymentSuccessPage from './pages/checkout/PaymentSuccessPage';
 import PaymentFailurePage from './pages/checkout/PaymentFailurePage';
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Protected Checkout & Payment Result Routes */}
         <Route
