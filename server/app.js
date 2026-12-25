@@ -12,6 +12,7 @@ import membershipRoutes from './routes/membershipRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import demoRoutes from './routes/demoRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 import AppError from './utils/AppError.js';
 
@@ -61,6 +62,7 @@ app.use('/api/memberships', membershipRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/demo', demoRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

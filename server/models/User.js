@@ -39,6 +39,10 @@ const userSchema = new mongoose.Schema(
       enum: ['ACTIVE', 'SUSPENDED'],
       default: 'ACTIVE',
     },
+    isDemoTester: {
+      type: Boolean,
+      default: false,
+    },
     tokenVersion: {
       type: Number,
       default: 0,
@@ -69,6 +73,7 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     phone: this.phone,
     role: this.role,
     accountStatus: this.accountStatus,
+    isDemoTester: this.isDemoTester,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };

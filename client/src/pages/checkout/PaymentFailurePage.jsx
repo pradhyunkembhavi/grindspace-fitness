@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { getPaymentStatusRequest } from '../../services/paymentService';
+import { getDemoPaymentStatusRequest } from '../../services/demoService';
 import LoadingIndicator from '../../components/LoadingIndicator';
 import { formatINR } from '../../utils/formatters';
 
@@ -9,15 +10,21 @@ export default function PaymentFailurePage() {
   const [searchParams] = useSearchParams();
   const { state } = useLocation();
   const orderId = searchParams.get('orderId');
+  const demoOrderId = searchParams.get('demoOrderId');
+  const isDemo = Boolean(demoOrderId);
   const planSlugParam = searchParams.get('plan') || 'half-yearly';
 
   const [payment, setPayment] = useState(null);
-  const [loading, setLoading] = useState(Boolean(orderId));
+  const [loading, setLoading] = useState(Boolean(orderId || demoOrderId));
 
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId && !demoOrderId) return;
     let active = true;
-    getPaymentStatusRequest(orderId)
+    const fetcher = demoOrderId
+      ? getDemoPaymentStatusRequest(demoOrderId)
+      : getPaymentStatusRequest(orderId);
+
+    fetcher
       .then((data) => {
         if (active) setPayment(data);
       })
@@ -28,7 +35,7 @@ export default function PaymentFailurePage() {
     return () => {
       active = false;
     };
-  }, [orderId]);
+  }, [orderId, demoOrderId]);
 
   const retryPlanId =
     payment?.planId?.slug?.toLowerCase().replace('_', '-') || planSlugParam;
@@ -42,14 +49,14 @@ export default function PaymentFailurePage() {
 
         <div className="flex flex-col gap-1">
           <span className="font-mono text-xs uppercase tracking-widest text-on-error-container">
-            PAYMENT FAILED
+            {isDemo ? 'DEMO PAYMENT FAILED' : 'PAYMENT FAILED'}
           </span>
           <h1 className="font-display text-2xl md:text-4xl font-bold uppercase text-on-surface">
             TRANSACTION UNSUCCESSFUL.
           </h1>
           <p className="font-body text-sm text-on-surface-variant">
             {state?.reason ||
-              'Razorpay could not complete your payment. No membership was activated.'}
+              'The payment could not be completed. No membership was activated.'}
           </p>
         </div>
 
@@ -76,7 +83,7 @@ export default function PaymentFailurePage() {
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-on-surface-variant">Reference ID</span>
               <span className="font-mono text-sm text-on-surface tabular-nums">
-                {orderId || 'Unavailable'}
+                {demoOrderId || orderId || 'Unavailable'}
               </span>
             </div>
             <div className="flex items-center justify-between pt-3 border-t border-outline-variant">

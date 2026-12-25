@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, ArrowRight, AlertTriangle } from 'lucide-react';
 import { getPaymentStatusRequest } from '../../services/paymentService';
+import { getDemoPaymentStatusRequest } from '../../services/demoService';
 import StatusBadge from '../../components/StatusBadge';
 import LoadingIndicator from '../../components/LoadingIndicator';
 import { formatDate, formatINR } from '../../utils/formatters';
@@ -9,15 +10,22 @@ import { formatDate, formatINR } from '../../utils/formatters';
 export default function PaymentSuccessPage() {
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get('orderId');
+  const demoOrderId = searchParams.get('demoOrderId');
+  const isDemo = Boolean(demoOrderId);
 
   const [payment, setPayment] = useState(null);
-  const [loading, setLoading] = useState(Boolean(orderId));
+  const [loading, setLoading] = useState(Boolean(orderId || demoOrderId));
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId && !demoOrderId) return;
     let active = true;
-    getPaymentStatusRequest(orderId)
+
+    const fetcher = demoOrderId
+      ? getDemoPaymentStatusRequest(demoOrderId)
+      : getPaymentStatusRequest(orderId);
+
+    fetcher
       .then((data) => {
         if (active) setPayment(data);
       })
@@ -27,21 +35,28 @@ export default function PaymentSuccessPage() {
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
-  }, [orderId]);
+  }, [orderId, demoOrderId]);
 
-  const isVerified =
-    payment?.verificationStatus === 'VERIFIED' &&
-    payment?.paymentStatus === 'CAPTURED';
+  const isVerified = isDemo
+    ? payment?.paymentStatus === 'CAPTURED'
+    : payment?.verificationStatus === 'VERIFIED' &&
+      payment?.paymentStatus === 'CAPTURED';
+
+  const membershipRef = isDemo ? payment?.demoMembershipId : payment?.membershipId;
+  const txId = isDemo
+    ? payment?.demoTransactionId || payment?.demoOrderId
+    : payment?.razorpayPaymentId || payment?.razorpayOrderId;
 
   return (
     <main className="min-h-screen flex items-center justify-center p-4 md:p-8 bg-surface text-on-surface selection:bg-primary selection:text-on-primary">
       <div className="w-full max-w-lg bg-surface-container border border-outline-variant rounded-2xl p-6 md:p-12 flex flex-col items-center text-center gap-6">
         {loading ? (
           <LoadingIndicator label="Verifying payment status with server..." />
-        ) : error || !orderId || !isVerified ? (
+        ) : error || (!orderId && !demoOrderId) || !isVerified ? (
           <>
             <div className="w-16 h-16 rounded-full bg-warning-container border border-warning/40 flex items-center justify-center text-warning">
               <AlertTriangle className="w-8 h-8" aria-hidden="true" />
@@ -55,7 +70,7 @@ export default function PaymentSuccessPage() {
               </h1>
               <p className="font-body text-sm text-on-surface-variant">
                 {error ||
-                  'No verified Razorpay payment record was found for this order. Memberships activate only after server-side verification.'}
+                  'No verified payment record was found for this order.'}
               </p>
             </div>
             <Link
@@ -74,25 +89,31 @@ export default function PaymentSuccessPage() {
 
             <div className="flex flex-col gap-1">
               <span className="font-mono text-xs uppercase tracking-widest text-success">
-                PAYMENT CONFIRMED
+                {isDemo ? 'DEMO PAYMENT SIMULATED' : 'PAYMENT CONFIRMED'}
               </span>
               <h1 className="font-display text-2xl md:text-4xl font-bold uppercase text-on-surface">
-                YOU&apos;RE OFFICIALLY IN.
+                {isDemo ? 'DEMO PASS ACTIVATED.' : "YOU'RE OFFICIALLY IN."}
               </h1>
               <p className="font-body text-sm text-on-surface-variant">
-                Your payment has been verified on the server and your membership is recorded.
+                {isDemo
+                  ? 'DEMO PAYMENT — No real money was transferred. This is a simulated demo membership.'
+                  : 'Your payment has been verified on the server and your membership is recorded.'}
               </p>
             </div>
 
             <div className="w-full bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-4 text-left">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-on-surface-variant">Purchased Membership</span>
+                <span className="text-xs text-on-surface-variant">
+                  {isDemo ? 'Demo Membership' : 'Purchased Membership'}
+                </span>
                 <span className="font-title text-sm font-semibold text-on-surface">
                   {payment.planId?.name} ({payment.planId?.durationMonths} Months)
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-on-surface-variant">Amount Paid</span>
+                <span className="text-xs text-on-surface-variant">
+                  {isDemo ? 'Simulated Amount' : 'Amount Paid'}
+                </span>
                 <span className="font-mono text-sm text-on-surface tabular-nums">
                   {formatINR(payment.amount)}
                 </span>
@@ -100,19 +121,22 @@ export default function PaymentSuccessPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-on-surface-variant">Transaction ID</span>
                 <span className="font-mono text-sm text-on-surface tabular-nums">
-                  {payment.razorpayPaymentId || payment.razorpayOrderId}
+                  {txId}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-on-surface-variant">Membership Validity</span>
+                <span className="text-xs text-on-surface-variant">Validity Window</span>
                 <span className="font-mono text-sm text-on-surface tabular-nums">
-                  {formatDate(payment.membershipId?.startDate)} —{' '}
-                  {formatDate(payment.membershipId?.expiryDate)}
+                  {formatDate(membershipRef?.startDate)} —{' '}
+                  {formatDate(membershipRef?.expiryDate)}
                 </span>
               </div>
               <div className="flex items-center justify-between pt-3 border-t border-outline-variant">
-                <span className="text-xs text-on-surface-variant">Activation Status</span>
-                <StatusBadge status={payment.membershipId?.status || 'ACTIVE'} />
+                <span className="text-xs text-on-surface-variant">Status</span>
+                <div className="flex items-center gap-2">
+                  {isDemo && <StatusBadge status="PENDING" label="DEMO" />}
+                  <StatusBadge status={membershipRef?.status || 'ACTIVE'} />
+                </div>
               </div>
             </div>
 

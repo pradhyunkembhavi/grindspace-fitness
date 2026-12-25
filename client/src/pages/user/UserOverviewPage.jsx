@@ -6,22 +6,35 @@ import StatusBadge from '../../components/StatusBadge';
 import LoadingIndicator from '../../components/LoadingIndicator';
 import useAuth from '../../hooks/useAuth';
 import { getMyMembershipsRequest, getMyPaymentsRequest } from '../../services/userService';
+import {
+  getMyDemoMembershipsRequest,
+  getMyDemoPaymentsRequest,
+} from '../../services/demoService';
 import { formatDate, formatINR, getDaysRemaining } from '../../utils/formatters';
 
 export default function UserOverviewPage() {
   const { user } = useAuth();
   const [memberships, setMemberships] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [demoMemberships, setDemoMemberships] = useState([]);
+  const [demoPayments, setDemoPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
-    Promise.all([getMyMembershipsRequest(), getMyPaymentsRequest()])
-      .then(([mData, pData]) => {
+    Promise.all([
+      getMyMembershipsRequest(),
+      getMyPaymentsRequest(),
+      getMyDemoMembershipsRequest(),
+      getMyDemoPaymentsRequest(),
+    ])
+      .then(([mData, pData, dmData, dpData]) => {
         if (!active) return;
         setMemberships(mData);
         setPayments(pData);
+        setDemoMemberships(dmData);
+        setDemoPayments(dpData);
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -40,7 +53,14 @@ export default function UserOverviewPage() {
     memberships[0] ||
     null;
 
+  const currentDemoMembership =
+    demoMemberships.find((m) => m.status === 'ACTIVE') ||
+    demoMemberships.find((m) => m.status === 'SCHEDULED') ||
+    demoMemberships[0] ||
+    null;
+
   const recentPayment = payments[0] || null;
+  const recentDemoPayment = demoPayments[0] || null;
 
   return (
     <UserDashboardLayout pageTitle="Member Overview">
@@ -125,7 +145,7 @@ export default function UserOverviewPage() {
                   No Active Membership
                 </h3>
                 <p className="text-sm text-on-surface-variant mt-1">
-                  You do not have an active or scheduled Grindspace Fitness membership yet.
+                  You do not have an active or scheduled real paid membership yet.
                 </p>
               </div>
               <Link
@@ -134,6 +154,52 @@ export default function UserOverviewPage() {
               >
                 Choose a Plan
               </Link>
+            </section>
+          )}
+
+          {/* Demo Membership Status (kept separate from real memberships) */}
+          {currentDemoMembership && (
+            <section className="bg-surface-container border border-warning/40 rounded-2xl p-6 md:p-8 flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2 border-b border-outline-variant pb-4">
+                <div>
+                  <span className="font-mono text-xs uppercase text-warning">
+                    SIMULATED TEST RECORD
+                  </span>
+                  <h3 className="font-display text-xl font-semibold uppercase text-on-surface">
+                    Demo Membership Status
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusBadge status="PENDING" label="DEMO" />
+                  <StatusBadge status={currentDemoMembership.status} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div>
+                  <span className="block font-mono text-xs uppercase text-on-surface-variant">
+                    Demo Plan
+                  </span>
+                  <span className="text-sm font-semibold text-on-surface">
+                    {currentDemoMembership.planId?.name} ({currentDemoMembership.planId?.durationMonths} Months)
+                  </span>
+                </div>
+                <div>
+                  <span className="block font-mono text-xs uppercase text-on-surface-variant">
+                    Demo Validity
+                  </span>
+                  <span className="font-mono text-sm text-on-surface tabular-nums">
+                    {formatDate(currentDemoMembership.startDate)} — {formatDate(currentDemoMembership.expiryDate)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block font-mono text-xs uppercase text-on-surface-variant">
+                    Simulated Fee
+                  </span>
+                  <span className="font-mono text-sm text-primary tabular-nums">
+                    {formatINR(currentDemoMembership.planId?.price)}
+                  </span>
+                </div>
+              </div>
             </section>
           )}
 
@@ -183,6 +249,39 @@ export default function UserOverviewPage() {
                   <span className="font-mono text-sm text-on-surface tabular-nums">
                     {formatDate(recentPayment.createdAt)}
                   </span>
+                </div>
+              </div>
+            ) : recentDemoPayment ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div>
+                  <span className="block font-mono text-xs uppercase text-warning">
+                    Demo Transaction ID
+                  </span>
+                  <span className="font-mono text-sm text-on-surface tabular-nums">
+                    {recentDemoPayment.demoTransactionId || recentDemoPayment.demoOrderId}
+                  </span>
+                </div>
+                <div>
+                  <span className="block font-mono text-xs uppercase text-on-surface-variant">
+                    Demo Plan
+                  </span>
+                  <span className="text-sm text-on-surface">
+                    {recentDemoPayment.planId?.name || 'Membership'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block font-mono text-xs uppercase text-on-surface-variant">
+                    Simulated Amount
+                  </span>
+                  <span className="font-mono text-sm text-on-surface tabular-nums">
+                    {formatINR(recentDemoPayment.amount)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block font-mono text-xs uppercase text-on-surface-variant">
+                    Status
+                  </span>
+                  <StatusBadge status="PENDING" label={`DEMO • ${recentDemoPayment.paymentStatus}`} />
                 </div>
               </div>
             ) : (
