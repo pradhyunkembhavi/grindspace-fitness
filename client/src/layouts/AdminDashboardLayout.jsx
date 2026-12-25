@@ -5,6 +5,8 @@ import {
   Users,
   CreditCard,
   Wallet,
+  SlidersHorizontal,
+  History,
   LogOut,
   Menu,
   X,
@@ -17,6 +19,8 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/users', label: 'Users', icon: Users },
   { to: '/admin/memberships', label: 'Memberships', icon: CreditCard },
   { to: '/admin/payments', label: 'Payments', icon: Wallet },
+  { to: '/admin/plans', label: 'Plans', icon: SlidersHorizontal },
+  { to: '/admin/activity-logs', label: 'Activity Logs', icon: History },
 ];
 
 export default function AdminDashboardLayout({ pageTitle, children }) {

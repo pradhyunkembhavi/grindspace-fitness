@@ -99,7 +99,7 @@ const FAQS = [
   {
     question: 'How do I purchase a membership?',
     answer:
-      'Select your preferred plan on the Memberships page, create or log into your Grindspace account, and complete checkout securely via Razorpay.',
+      'Select your preferred plan on the Memberships page, create or log into your Grindspace account, and proceed through the checkout flow.',
   },
   {
     question: 'Can I renew my membership?',
@@ -114,7 +114,7 @@ const FAQS = [
   {
     question: 'Which payment methods are supported?',
     answer:
-      'All payments are processed through Razorpay, supporting UPI, Debit & Credit Cards, NetBanking, and popular digital wallets.',
+      'Checkout currently operates in Demo UPI QR simulation mode for testing purposes—no real money is transferred.',
   },
   {
     question: 'How do I contact the gym?',

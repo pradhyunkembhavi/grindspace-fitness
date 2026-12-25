@@ -37,7 +37,7 @@ export const SAMPLE_ADMIN_KPIS = [
   {
     label: 'Successful Payments',
     value: '1,492',
-    subtext: '98.2% Razorpay rate',
+    subtext: '98.2% payment rate',
     valueClass: 'text-on-surface',
     subtextClass: 'text-on-surface-variant',
     highlight: true,

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
-import { getPaymentStatusRequest } from '../../services/paymentService';
 import { getDemoPaymentStatusRequest } from '../../services/demoService';
 import LoadingIndicator from '../../components/LoadingIndicator';
 import { formatINR } from '../../utils/formatters';
@@ -9,22 +8,17 @@ import { formatINR } from '../../utils/formatters';
 export default function PaymentFailurePage() {
   const [searchParams] = useSearchParams();
   const { state } = useLocation();
-  const orderId = searchParams.get('orderId');
   const demoOrderId = searchParams.get('demoOrderId');
-  const isDemo = Boolean(demoOrderId);
   const planSlugParam = searchParams.get('plan') || 'half-yearly';
 
   const [payment, setPayment] = useState(null);
-  const [loading, setLoading] = useState(Boolean(orderId || demoOrderId));
+  const [loading, setLoading] = useState(Boolean(demoOrderId));
 
   useEffect(() => {
-    if (!orderId && !demoOrderId) return;
+    if (!demoOrderId) return;
     let active = true;
-    const fetcher = demoOrderId
-      ? getDemoPaymentStatusRequest(demoOrderId)
-      : getPaymentStatusRequest(orderId);
 
-    fetcher
+    getDemoPaymentStatusRequest(demoOrderId)
       .then((data) => {
         if (active) setPayment(data);
       })
@@ -35,7 +29,7 @@ export default function PaymentFailurePage() {
     return () => {
       active = false;
     };
-  }, [orderId, demoOrderId]);
+  }, [demoOrderId]);
 
   const retryPlanId =
     payment?.planId?.slug?.toLowerCase().replace('_', '-') || planSlugParam;
@@ -49,19 +43,19 @@ export default function PaymentFailurePage() {
 
         <div className="flex flex-col gap-1">
           <span className="font-mono text-xs uppercase tracking-widest text-on-error-container">
-            {isDemo ? 'DEMO PAYMENT FAILED' : 'PAYMENT FAILED'}
+            DEMO PAYMENT FAILED
           </span>
           <h1 className="font-display text-2xl md:text-4xl font-bold uppercase text-on-surface">
             TRANSACTION UNSUCCESSFUL.
           </h1>
           <p className="font-body text-sm text-on-surface-variant">
             {state?.reason ||
-              'The payment could not be completed. No membership was activated.'}
+              'Simulated demo payment failure (no real money was transferred and no membership was activated).'}
           </p>
         </div>
 
         {loading ? (
-          <LoadingIndicator label="Checking order status..." />
+          <LoadingIndicator label="Checking demo order status..." />
         ) : (
           <div className="w-full bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-4 text-left">
             <div className="flex items-center justify-between gap-2">
@@ -74,7 +68,7 @@ export default function PaymentFailurePage() {
             </div>
             {payment?.amount && (
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-on-surface-variant">Attempted Amount</span>
+                <span className="text-xs text-on-surface-variant">Simulated Amount</span>
                 <span className="font-mono text-sm text-on-surface tabular-nums">
                   {formatINR(payment.amount)}
                 </span>
@@ -83,7 +77,7 @@ export default function PaymentFailurePage() {
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-on-surface-variant">Reference ID</span>
               <span className="font-mono text-sm text-on-surface tabular-nums">
-                {demoOrderId || orderId || 'Unavailable'}
+                {demoOrderId || 'Unavailable'}
               </span>
             </div>
             <div className="flex items-center justify-between pt-3 border-t border-outline-variant">
@@ -101,7 +95,7 @@ export default function PaymentFailurePage() {
             state={{ selectedPlanId: retryPlanId }}
             className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[10px] bg-primary text-on-primary font-display text-sm font-bold uppercase tracking-wider hover:bg-primary-hover transition-colors"
           >
-            <span>Retry Payment</span>
+            <span>Retry Demo Checkout</span>
           </Link>
           <Link
             to="/memberships"

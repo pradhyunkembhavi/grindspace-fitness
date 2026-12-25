@@ -39,7 +39,7 @@ export default function PaymentHistoryPage() {
     <UserDashboardLayout pageTitle="Payment History">
       <div>
         <span className="font-mono text-xs uppercase tracking-widest text-primary">
-          RAZORPAY RECEIPTS
+          PAYMENT RECEIPTS
         </span>
         <h2 className="font-display text-2xl font-bold uppercase text-on-surface mt-1">
           Transaction Ledger
@@ -81,7 +81,7 @@ export default function PaymentHistoryPage() {
                 No Real Payments Recorded
               </h3>
               <p className="text-sm text-on-surface-variant max-w-sm">
-                Real Razorpay payment receipts will appear here once payment gateway integration is enabled.
+                No real paid transactions are recorded on your account. Simulated payments appear in the Demo Payment History section below.
               </p>
               <Link
                 to="/memberships"

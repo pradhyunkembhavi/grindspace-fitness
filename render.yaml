@@ -20,9 +20,9 @@ services:
         sync: false
       - key: JWT_EXPIRES_IN
         value: 7d
-      - key: RAZORPAY_KEY_ID
+      - key: RESEND_API_KEY
         sync: false
-      - key: RAZORPAY_KEY_SECRET
+      - key: EMAIL_FROM
         sync: false
-      - key: RAZORPAY_WEBHOOK_SECRET
+      - key: DEMO_TEST_EMAILS
         sync: false

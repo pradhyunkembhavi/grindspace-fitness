@@ -4,7 +4,7 @@
 - **Frontend:** Vercel (`client/`, React + Vite)
 - **Backend:** Render (`server/`, Node.js + Express)
 - **Database:** MongoDB Atlas (`grindspace_fitness`)
-- **Payments:** Razorpay (disabled until valid credentials are configured)
+- **Payments:** Demo UPI QR Checkout Simulation (`DEMO — No real money will be transferred`; real payment gateway integration removed)
 
 ---
 
@@ -51,9 +51,9 @@ A Blueprint file (`render.yaml`) is included at the repository root.
    - `MONGODB_URI=<rotated Atlas connection string>`
    - `JWT_SECRET=<rotated 64-byte hex secret>`
    - `JWT_EXPIRES_IN=7d`
-   - `RAZORPAY_KEY_ID=` *(leave blank until Razorpay Test/Live keys are ready)*
-   - `RAZORPAY_KEY_SECRET=`
-   - `RAZORPAY_WEBHOOK_SECRET=`
+   - `RESEND_API_KEY=<Resend API key for password reset emails>`
+   - `EMAIL_FROM=<verified sender address>`
+   - `DEMO_TEST_EMAILS=<comma-separated authorized test email addresses for Demo QR simulation>`
 4. In **MongoDB Atlas → Network Access**, allow Render's outbound IPs (or `0.0.0.0/0` if dynamic IPs are used on Render Free tier).
 5. Seed the 4 predefined membership plans (`₹2,000`, `₹5,000`, `₹9,000`, `₹12,000`) and initial admin account if deploying to a fresh database:
    ```bash
@@ -85,13 +85,11 @@ A Blueprint file (`render.yaml`) is included at the repository root.
 
 ---
 
-## 5. Razorpay Activation Checklist (When Ready)
+## 5. Demo Payment Simulation
 
-Razorpay payment endpoints remain safely disabled (`503`) until valid keys are set:
-1. Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` to Render Environment Variables.
-2. In **Razorpay Dashboard → Webhooks**, register:
-   `https://<your-render-service>.onrender.com/api/payments/webhook`
-   with events `payment.captured` and `payment.failed`.
+- Real payment gateway integration (Razorpay) has been permanently removed.
+- Checkout uses a non-payable Demo UPI QR simulation restricted to accounts listed in `DEMO_TEST_EMAILS`.
+- Simulated payments are stored separately in `DemoPayment` and `DemoMembership` collections and never activate real paid memberships.
 
 ---
 

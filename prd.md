@@ -15,9 +15,9 @@
 
 Grindspace Fitness is a premium gym membership and fitness website designed to provide users with a seamless online experience for exploring gym facilities, creating accounts, purchasing memberships, and managing their fitness subscriptions.
 
-The platform will feature a modern, premium dark-themed user interface, secure user authentication, online membership payments through Razorpay, and a dedicated administrator dashboard.
+The platform will feature a modern, premium dark-themed user interface, secure user authentication, a Demo UPI QR checkout simulation for testing membership flows, and a dedicated administrator dashboard.
 
-The application will be developed using React.js for the frontend, Node.js and Express.js for the backend, MongoDB Atlas for database management, and Razorpay for payment processing.
+The application will be developed using React.js for the frontend, Node.js and Express.js for the backend, and MongoDB Atlas for database management.
 
 Google Stitch will be used for UI/UX design, while Google Antigravity will be used as the AI-assisted development environment.
 
@@ -51,8 +51,8 @@ The primary objectives are:
 1. Develop a premium and responsive gym website.
 2. Implement secure user registration and authentication.
 3. Allow users to explore and purchase gym memberships.
-4. Integrate Razorpay for online payments.
-5. Automatically activate memberships following verified successful payments.
+4. Provide a Demo UPI QR checkout simulation for authorized test accounts (`DEMO — No real money will be transferred`).
+5. Separate simulated demo memberships and payments from real membership and revenue records.
 6. Allow users to view membership details and expiry dates.
 7. Provide users with payment history.
 8. Develop a dedicated administrator dashboard.
@@ -111,17 +111,15 @@ The database will store:
 - Membership records.
 - Payment transactions.
 
-## 3.4 Payment Gateway
+## 3.4 Payment Simulation Mode
 
-**Payment Provider:** Razorpay
+**Payment Mode:** Demo UPI QR Checkout Simulation (real payment gateway integration removed)
 
-Integration requirements:
-- Razorpay Orders API.
-- Razorpay Standard Checkout.
-- Server-side payment signature verification.
-- Razorpay webhooks.
-- Payment transaction records.
-- Test mode and production mode configuration.
+Simulation requirements:
+- Non-payable Demo UPI QR code display.
+- Server-side plan price validation (INR).
+- Simulated Success, Failure, and Cancellation outcomes restricted to `DEMO_TEST_EMAILS`.
+- Separate `DemoPayment` and `DemoMembership` collections so simulated data never affects real revenue or real paid memberships.
 
 ## 3.5 Development Tools
 
@@ -450,13 +448,11 @@ Information:
 - Currency.
 
 Include:
-- Razorpay payment initiation.
-- Secure payment indicator.
-- Pay Now button.
+- Demo UPI QR payment simulation (`DEMO — No real money will be transferred`).
+- Secure checkout indicator.
+- Simulate Payment Success, Simulate Payment Failure, and Cancel actions (for authorized test accounts).
 
 Do not collect or store raw card numbers or banking credentials in the Grindspace Fitness database.
-
-The actual payment process should be handled by Razorpay Checkout.
 
 ### Payment States
 
@@ -680,58 +676,37 @@ This integration can be implemented as a separate feature after the core registr
 
 ---
 
-# 10. PAYMENT INTEGRATION — RAZORPAY
+# 10. PAYMENT SIMULATION — DEMO UPI QR
 
-Razorpay will handle online membership payments.
+Real payment gateway integration (Razorpay) has been permanently removed. Checkout operates in Demo UPI QR Simulation mode for authorized test accounts.
 
-## 10.1 Payment Workflow
+## 10.1 Simulation Workflow
 
 1. The user selects a membership plan.
-2. The frontend requests a new payment order from the backend.
-3. The backend validates the selected plan.
-4. The backend retrieves the authoritative plan price.
-5. The backend creates a Razorpay order.
-6. The backend returns the order details to the frontend.
-7. The frontend opens Razorpay Checkout.
-8. The user completes payment.
-9. Razorpay returns the payment response.
-10. The frontend submits the payment identifiers and signature to the backend.
-11. The backend verifies the Razorpay payment signature.
-12. The backend records the verified payment.
-13. The membership is activated or scheduled.
-14. A webhook provides additional payment-status reconciliation.
+2. The frontend requests a demo order from the backend.
+3. The backend verifies the user is listed in `DEMO_TEST_EMAILS`.
+4. The backend retrieves the authoritative plan price from MongoDB.
+5. The frontend displays a non-payable Demo UPI QR code labeled `DEMO — No real money will be transferred`.
+6. The user triggers Simulate Payment Success, Simulate Payment Failure, or Cancel.
+7. The backend records the simulated transaction in `DemoPayment` and, on success, activates or schedules a `DemoMembership` without ever activating a real paid membership.
 
 ## 10.2 Payment Security
 
-- Razorpay Key Secret must only exist on the backend.
-- Razorpay webhook secret must only exist on the backend.
 - Payment amounts must always be calculated on the backend.
 - The frontend must not be trusted to determine membership prices.
-- The payment signature must be verified server-side.
-- Webhook signatures must be verified using the original raw request body.
-- Duplicate webhook events must not create duplicate memberships.
-- Failed payments must not activate memberships.
+- Simulated payments must be restricted to `DEMO_TEST_EMAILS` and stored separately from real financial records.
+- Failed or cancelled payments must not activate memberships.
 
-## 10.3 Payment Configuration
+## 10.3 Membership Pricing
 
-Support:
-- Razorpay Test Mode.
-- Razorpay Live Mode.
+| Membership | INR |
+|---|---:|
+| 1 Month | ₹2,000 |
+| 3 Months | ₹5,000 |
+| 6 Months | ₹9,000 |
+| 1 Year | ₹12,000 |
 
-Production credentials must be configured through environment variables.
-
-## 10.4 Payment Amounts
-
-Razorpay accepts payment amounts in the smallest currency unit.
-
-| Membership | INR | Amount to Razorpay |
-|---|---:|---:|
-| 1 Month | ₹2,000 | 200000 paise |
-| 3 Months | ₹5,000 | 500000 paise |
-| 6 Months | ₹9,000 | 900000 paise |
-| 1 Year | ₹12,000 | 1200000 paise |
-
-All payment amounts must be integers in the appropriate currency unit.
+All payment amounts must be integers in INR.
 
 ---
 
@@ -799,8 +774,8 @@ Fields:
 - _id
 - userId
 - membershipId
-- razorpayOrderId
-- razorpayPaymentId
+- razorpayOrderId (legacy field preserved for existing records)
+- razorpayPaymentId (legacy field preserved for existing records)
 - amount
 - currency
 - paymentStatus
@@ -808,7 +783,7 @@ Fields:
 - createdAt
 - updatedAt
 
-Razorpay transaction identifiers must be stored with suitable uniqueness protections.
+Legacy transaction identifiers are preserved for existing MongoDB record compatibility.
 
 ## 11.5 Webhook Events Collection
 
@@ -850,10 +825,10 @@ All APIs should follow consistent response structures and proper HTTP status cod
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | /api/payments/create-order | Create Razorpay order |
-| POST | /api/payments/verify | Verify payment |
-| POST | /api/payments/webhook | Process Razorpay webhooks |
 | GET | /api/payments/me | Get user's payment history |
+| POST | /api/demo-payments/create-order | Create Demo UPI QR order |
+| POST | /api/demo-payments/simulate | Simulate payment outcome |
+| GET | /api/demo-payments/me | Get user's demo payment history |
 
 ## 12.4 Membership APIs
 
@@ -962,10 +937,9 @@ Requirements:
 9. Use administrator authorization middleware.
 10. Configure CORS for trusted application origins.
 11. Apply rate limiting to authentication endpoints.
-12. Verify Razorpay payment signatures.
-13. Verify webhook signatures.
-14. Implement duplicate-payment and duplicate-webhook protection.
-15. Prevent unauthorized access to user information.
+12. Restrict demo payment simulation to `DEMO_TEST_EMAILS`.
+13. Keep simulated demo records separate from real financial records.
+14. Prevent unauthorized access to user information.
 16. Use secure production error handling.
 17. Avoid storing card information or unnecessary sensitive payment data.
 
@@ -1030,16 +1004,15 @@ The completed system must be tested thoroughly.
 - Verify scheduled membership logic.
 - Verify expiry status.
 
-## 16.3 Payment Testing
+## 16.3 Payment Simulation Testing
 
-- Successful Razorpay test payment.
-- Failed payment.
-- Cancelled payment.
-- Invalid payment signature.
-- Duplicate verification request.
-- Duplicate webhook event.
-- Incorrect payment amount.
-- Verify that failed payments never activate memberships.
+- Successful Demo UPI QR payment simulation.
+- Failed payment simulation.
+- Cancelled payment simulation.
+- Unauthorized test account rejection.
+- Server-side plan price validation.
+- Verify that failed or cancelled payments never activate memberships.
+- Verify that demo payments never activate real paid memberships.
 
 ## 16.4 Dashboard Testing
 
@@ -1071,16 +1044,14 @@ Database:
 - MongoDB Atlas.
 
 Payment:
-- Razorpay Live Mode.
+- Demo UPI QR Simulation Mode.
 
 Deployment requirements:
 - Configure production environment variables.
 - Configure CORS and trusted origins.
 - Enable HTTPS.
 - Configure production database access.
-- Set up Razorpay live credentials.
-- Configure the production webhook URL.
-- Test payment verification in the production environment.
+- Configure `DEMO_TEST_EMAILS` for authorized demo checkout testing.
 - Ensure secrets are not committed to GitHub.
 
 ---
@@ -1128,19 +1099,17 @@ Development must follow a structured, milestone-based workflow.
 - Build membership APIs.
 - Build dashboard APIs.
 
-### Phase 6 — Razorpay Integration
-- Configure Razorpay.
-- Implement order creation.
-- Implement checkout.
-- Implement signature verification.
-- Implement webhooks.
-- Connect successful payments to membership activation.
+### Phase 6 — Demo Payment Simulation
+- Implement Demo UPI QR checkout UI.
+- Implement server-side price validation.
+- Implement simulated success, failure, and cancellation outcomes.
+- Store demo transactions and demo memberships separately.
 
 ### Phase 7 — Integration and Testing
 - Connect React to backend APIs.
 - Test authentication.
 - Test all membership workflows.
-- Test Razorpay test payments.
+- Test Demo UPI QR simulation flows.
 - Test dashboard functionality.
 - Fix bugs.
 
@@ -1149,7 +1118,6 @@ Development must follow a structured, milestone-based workflow.
 - Deploy frontend.
 - Deploy backend.
 - Connect production database.
-- Configure Razorpay.
 - Perform final production testing.
 
 ---
@@ -1185,10 +1153,9 @@ The project will be considered complete when:
 4. Users can log in and log out.
 5. Protected routes work correctly.
 6. Users can purchase memberships.
-7. Razorpay payments work in test mode.
-8. Payment signatures are verified on the backend.
-9. Memberships activate only after verified payment.
-10. Membership expiry dates are calculated correctly.
+7. Demo UPI QR checkout simulation works for authorized test accounts.
+8. Simulated payments never activate real paid memberships.
+9. Membership expiry dates are calculated correctly.
 11. Renewal logic works correctly.
 12. Users can view their membership details.
 13. Users can view their transaction history.

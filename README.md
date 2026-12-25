@@ -2,7 +2,7 @@
 
 **Built by discipline. Defined by grind.**
 
-A full-stack, dark-themed gym membership platform for exploring facilities, registering accounts, purchasing memberships in INR via Razorpay, and managing subscriptions through dedicated User and Admin dashboards.
+A full-stack, dark-themed gym membership platform for exploring facilities, registering accounts, previewing membership checkout with a Demo UPI QR simulation, and managing subscriptions through dedicated User and Admin dashboards.
 
 ---
 
@@ -11,7 +11,7 @@ A full-stack, dark-themed gym membership platform for exploring facilities, regi
 - **Frontend:** React.js, Vite, JavaScript, Tailwind CSS, React Router DOM, Axios, Lucide React
 - **Backend:** Node.js, Express.js, Mongoose, JWT (HTTP-only cookies), bcrypt, Helmet, express-rate-limit
 - **Database:** MongoDB Atlas
-- **Payments:** Razorpay (Orders API, Standard Checkout, Webhooks)
+- **Payments:** Demo UPI QR Checkout Simulation (`DEMO — No real money will be transferred`, restricted to `DEMO_TEST_EMAILS`)
 
 ---
 
@@ -63,9 +63,9 @@ GRINDSPACE Fitness/
    CLIENT_URL=http://localhost:5173
    MONGODB_URI=
    JWT_SECRET=
-   RAZORPAY_KEY_ID=
-   RAZORPAY_KEY_SECRET=
-   RAZORPAY_WEBHOOK_SECRET=
+   RESEND_API_KEY=
+   EMAIL_FROM=
+   DEMO_TEST_EMAILS=
    ```
 
 > Never commit `.env` files to version control.

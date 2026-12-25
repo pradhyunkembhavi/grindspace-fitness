@@ -4,8 +4,6 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { isDatabaseConnected } from './config/db.js';
 import { verifyOrigin, getAllowedOrigins } from './middleware/csrfMiddleware.js';
-import { requireDatabase } from './middleware/authMiddleware.js';
-import { handleWebhook } from './controllers/paymentController.js';
 import authRoutes from './routes/authRoutes.js';
 import planRoutes from './routes/planRoutes.js';
 import membershipRoutes from './routes/membershipRoutes.js';
@@ -33,14 +31,6 @@ app.use(
     },
     credentials: true,
   })
-);
-
-// Razorpay webhook requires raw body for HMAC signature verification before express.json()
-app.post(
-  '/api/payments/webhook',
-  express.raw({ type: 'application/json' }),
-  requireDatabase,
-  handleWebhook
 );
 
 app.use(express.json({ limit: '16kb' }));

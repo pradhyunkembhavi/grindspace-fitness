@@ -20,6 +20,8 @@ import AdminOverviewPage from './pages/admin/AdminOverviewPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminMembershipsPage from './pages/admin/AdminMembershipsPage';
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage';
+import AdminPlansPage from './pages/admin/AdminPlansPage';
+import AdminActivityLogsPage from './pages/admin/AdminActivityLogsPage';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -135,6 +137,22 @@ export default function App() {
           element={
             <AdminRoute>
               <AdminPaymentsPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/plans"
+          element={
+            <AdminRoute>
+              <AdminPlansPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/activity-logs"
+          element={
+            <AdminRoute>
+              <AdminActivityLogsPage />
             </AdminRoute>
           }
         />

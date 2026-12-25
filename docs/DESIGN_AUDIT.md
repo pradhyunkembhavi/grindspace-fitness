@@ -50,13 +50,13 @@ GRINDSPACE Fitness/
 - **Core Capabilities:**
   - Public marketing pages (Homepage, About & Facilities, Membership Plans).
   - Secure authentication (Register, Login, Logout, HTTP-only JWT cookies, bcrypt password hashing, role-based access for `USER` and `ADMIN`).
-  - Razorpay Standard Checkout + Orders API + server-side signature verification + idempotent webhook reconciliation (`WebhookEvents` collection).
+  - Demo UPI QR checkout simulation (`SUCCESS`, `FAILED`, `CANCELLED` outcomes stored in separate demo collections; Razorpay integration permanently removed).
   - Membership lifecycle states (`PENDING`, `ACTIVE`, `SCHEDULED`, `EXPIRED`, `CANCELLED`) with automatic renewal scheduling so new purchases start after an active membership expires.
   - Authenticated User Dashboard (Overview, My Membership, Payment History, Profile & Password Change).
   - Authenticated Admin Dashboard (Overview stats/charts, User Management + status toggle, Membership Management, Payment Management).
 - **Mandated Tech Stack:**
   - **Frontend:** React.js, Vite, JavaScript, Tailwind CSS, React Router DOM, Axios, Lucide React.
-  - **Backend:** Node.js, Express.js, JavaScript, Mongoose (MongoDB Atlas), JWT, bcrypt, Razorpay SDK.
+  - **Backend:** Node.js, Express.js, JavaScript, Mongoose (MongoDB Atlas), JWT, bcrypt.
 
 ---
 
@@ -81,7 +81,7 @@ All **16 core screens** defined in the PRD are present in `design-preference/`:
 | 03 | `03._membership_plans` | 7.3 | Public — Membership Plans | *INVEST IN YOUR DISCIPLINE.* heading, 4 fixed plans with exact INR prices, highlighted 6-month plan |
 | 04 | `04._registration` | 7.4 | Auth — Registration | Full Name, Email, Phone, Password, Confirm Password, Create Account CTA, Login link, split-screen gym visual |
 | 05 | `05._login` | 7.5 | Auth — Login | Email, Password, Forgot Password link, Register link, split-screen gym visual |
-| 06 | `06._checkout` | 7.6 | User — Checkout | Plan summary, duration, INR total, Razorpay payment initiation button (no raw card fields) |
+| 06 | `06._checkout` | 7.6 | User — Checkout | Plan summary, duration, INR total, Demo UPI QR simulation button (no raw card fields) |
 | 07 | `07._payment_success` | 7.7 | User — Payment Success | *YOU'RE OFFICIALLY IN.*, Transaction ID, plan, amount, start/expiry dates, Dashboard CTA |
 | 08 | `08._payment_failure` | 7.8 | User — Payment Failure | Failure notice, transaction info, Retry Payment & Return to Memberships CTAs |
 | 09 | `09._user_dashboard_overview` | 7.9 | User — Overview | 260px sidebar, welcome header, active membership card, remaining validity, recent payment |
@@ -152,7 +152,7 @@ client/
 │   ├── components/
 │   │   ├── common/             # Button, Badge, Card, Input, Modal, Table, Spinner, EmptyState
 │   │   ├── layout/             # PublicNavbar, PublicFooter, DashboardSidebar, MobileDrawer
-│   │   └── membership/         # PlanCard, StatusBadge, RazorpayCheckoutButton
+│   │   └── membership/         # PlanCard, StatusBadge
 │   ├── layouts/
 │   │   ├── PublicLayout.jsx
 │   │   ├── AuthLayout.jsx      # Split-screen layout from 04/05
@@ -165,30 +165,30 @@ client/
 │   │   ├── user/               # UserOverviewPage, MyMembershipPage, PaymentHistoryPage, ProfilePage
 │   │   └── admin/              # AdminOverviewPage, AdminUsersPage, AdminMembershipsPage, AdminPaymentsPage
 │   ├── context/                # AuthContext (session hydration via GET /api/auth/me)
-│   ├── hooks/                  # useAuth, useRazorpay
-│   ├── services/               # api.js (Axios withCredentials: true), authService, planService, paymentService, membershipService, adminService
+│   ├── hooks/                  # useAuth
+│   ├── services/               # api.js (Axios withCredentials: true), authService, planService, demoPaymentService, membershipService, adminService
 │   ├── utils/                  # formatCurrency (INR), formatDate (DD MMM YYYY), validators
 │   ├── App.jsx                 # Route guards (ProtectedRoute, AdminRoute)
 │   └── main.jsx
 ├── tailwind.config.js          # Exact Stitch design tokens (#090909, #C6FF00, Space Grotesk, Instrument Sans, Space Mono)
-└── .env.example                # VITE_API_URL, VITE_RAZORPAY_KEY_ID
+└── .env.example                # VITE_API_URL
 ```
 
 ---
 
 ## 9. Recommended Backend Architecture (`server/`)
 
-Using **Node.js + Express.js + Mongoose (MongoDB Atlas) + JWT (HTTP-only cookies) + bcrypt + Razorpay**:
+Using **Node.js + Express.js + Mongoose (MongoDB Atlas) + JWT (HTTP-only cookies) + bcrypt**:
 
 ```text
 server/
 ├── config/
-│   ├── db.js                   # MongoDB Atlas connection
-│   └── razorpay.js             # Razorpay SDK instance
+│   └── db.js                   # MongoDB Atlas connection
 ├── controllers/
 │   ├── authController.js       # register, login, logout, getMe
 │   ├── planController.js       # getPlans
-│   ├── paymentController.js    # createOrder, verifyPayment, handleWebhook, getMyPayments
+│   ├── paymentController.js    # getMyPayments
+│   ├── demoPaymentController.js # createDemoOrder, simulateDemoPayment, getMyDemoPayments
 │   ├── membershipController.js # getMyMemberships
 │   ├── userController.js       # updateProfile, changePassword
 │   └── adminController.js      # getDashboardStats, getUsers, getMemberships, getPayments, updateUserStatus
@@ -202,17 +202,16 @@ server/
 │   ├── User.js                 # fullName, email (unique), phone, passwordHash, role (USER|ADMIN), accountStatus
 │   ├── MembershipPlan.js       # name, durationMonths, price, currency, isActive
 │   ├── Membership.js           # userId, planId, startDate, expiryDate, status, paymentId
-│   ├── Payment.js              # userId, membershipId, razorpayOrderId (unique), razorpayPaymentId (unique sparse), amount, currency, paymentStatus, verificationStatus
-│   └── WebhookEvent.js         # eventId (unique), eventType, processingStatus, receivedAt, processedAt
-├── routes/                     # authRoutes, planRoutes, paymentRoutes, membershipRoutes, userRoutes, adminRoutes
+│   └── Payment.js              # userId, membershipId, razorpayOrderId (legacy field), razorpayPaymentId (legacy field), amount, currency, paymentStatus, verificationStatus
+├── routes/                     # authRoutes, planRoutes, paymentRoutes, demoPaymentRoutes, membershipRoutes, userRoutes, adminRoutes
 ├── services/
-│   └── membershipService.js    # Calendar-month expiry math, ACTIVE vs SCHEDULED renewal logic, idempotent activation
+│   └── membershipService.js    # Calendar-month expiry math, ACTIVE vs SCHEDULED renewal logic
 ├── scripts/
 │   ├── seedPlans.js            # Idempotent seed for the 4 fixed INR plans
 │   └── seedAdmin.js            # Secure CLI script to create initial ADMIN account
-├── app.js                      # Express setup (CORS, cookie-parser, raw body parser for /api/payments/webhook)
+├── app.js                      # Express setup (CORS, cookie-parser)
 ├── server.js
-└── .env.example                # PORT, MONGO_URI, JWT_SECRET, CLIENT_URL, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
+└── .env.example                # PORT, MONGO_URI, JWT_SECRET, CLIENT_URL, RESEND_API_KEY, EMAIL_FROM, DEMO_TEST_EMAILS
 ```
 
 ---
@@ -223,8 +222,8 @@ Following the PRD's phase-by-phase workflow:
 
 1. **Phase 3 — Project Initialization:** Initialize `client/` (Vite + React + Tailwind + tokens) and `server/` (Express + Mongoose), `.gitignore`, `.env.example`, and deduplicated image assets.
 2. **Phase 5 — Backend Core & Auth:** MongoDB Atlas connection, `User` & `MembershipPlan` models, `seedPlans.js` & `seedAdmin.js`, JWT HTTP-only cookie auth, rate limiting, and profile endpoints.
-3. **Phase 6 — Razorpay & Membership Engine:** `Membership`, `Payment`, and `WebhookEvent` models, `membershipService.js` (calendar-month + scheduled renewal logic), Razorpay order creation, HMAC signature verification, and raw-body webhook handler.
+3. **Phase 6 — Demo Payment Simulation:** `DemoPayment` and `DemoMembership` models, non-payable Demo UPI QR checkout restricted to `DEMO_TEST_EMAILS`, and simulated `SUCCESS`/`FAILED`/`CANCELLED` flows.
 4. **Phase 5b — Admin APIs:** Dashboard aggregations, paginated/filterable Users, Memberships, Payments, and user status toggle.
 5. **Phase 4 — Frontend UI & Dashboards:** Build shared design-system components (`lucide-react`), Public pages (`01`–`03`), Auth pages (`04`–`05` + Forgot Password), Checkout & Payment Result pages (`06`–`08`), User Dashboard (`09`–`12`), and Admin Dashboard (`13`–`16`).
-6. **Phase 7 — Integration & Testing:** End-to-end verification of auth, Razorpay test payments, signature/webhook idempotency, renewal scheduling, RBAC, and `1440px` / `768px` / `390px` responsiveness.
-7. **Phase 8 — Deployment:** Production env vars, CORS, HTTPS cookie flags, and live Razorpay webhook configuration.
+6. **Phase 7 — Integration & Testing:** End-to-end verification of auth, Demo QR simulation, renewal scheduling, RBAC, and `1440px` / `768px` / `390px` responsiveness.
+7. **Phase 8 — Deployment:** Production env vars, CORS, and HTTPS cookie flags.

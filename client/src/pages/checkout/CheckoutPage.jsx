@@ -4,19 +4,12 @@ import {
   ArrowLeft,
   Lock,
   Info,
-  ShieldCheck,
   XCircle,
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
 import { getPlansRequest } from '../../services/planService';
-import {
-  createOrderRequest,
-  verifyPaymentRequest,
-} from '../../services/paymentService';
 import { simulateDemoPaymentRequest } from '../../services/demoService';
-import { loadRazorpayScript } from '../../utils/loadRazorpay';
-import useAuth from '../../hooks/useAuth';
 import StatusBadge from '../../components/StatusBadge';
 import LoadingIndicator from '../../components/LoadingIndicator';
 import DemoQrCode from '../../components/DemoQrCode';
@@ -25,9 +18,7 @@ export default function CheckoutPage() {
   const [searchParams] = useSearchParams();
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
-  const [paymentMode, setPaymentMode] = useState('demo'); // demo | razorpay
   const [checkoutState, setCheckoutState] = useState('ready'); // ready | processing | cancelled
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -91,74 +82,6 @@ export default function CheckoutPage() {
     }
   };
 
-  // Preserved Razorpay Test Mode handler for future activation
-  const handlePayNow = async () => {
-    if (!selectedPlan) return;
-    setPaymentError('');
-    setCheckoutState('processing');
-
-    try {
-      const sdkLoaded = await loadRazorpayScript();
-      if (!sdkLoaded) {
-        setCheckoutState('ready');
-        setPaymentError('Unable to load Razorpay Checkout SDK. Check your connection.');
-        return;
-      }
-
-      const orderData = await createOrderRequest(selectedPlan.slug);
-
-      const options = {
-        key: orderData.keyId,
-        amount: orderData.order.amount,
-        currency: orderData.order.currency,
-        name: 'GRINDSPACE FITNESS',
-        description: `${selectedPlan.name} Membership (${selectedPlan.durationLabel})`,
-        order_id: orderData.order.id,
-        prefill: {
-          name: user?.fullName || '',
-          email: user?.email || '',
-          contact: user?.phone || '',
-        },
-        theme: { color: '#C6FF00' },
-        handler: async (response) => {
-          setCheckoutState('processing');
-          try {
-            await verifyPaymentRequest(response);
-            navigate(`/payment/success?orderId=${orderData.order.id}`, {
-              replace: true,
-            });
-          } catch (verifyErr) {
-            navigate(
-              `/payment/failed?orderId=${orderData.order.id}&plan=${selectedPlan.id}`,
-              { replace: true, state: { reason: verifyErr.message } }
-            );
-          }
-        },
-        modal: {
-          ondismiss: () => setCheckoutState('cancelled'),
-        },
-      };
-
-      const razorpayInstance = new window.Razorpay(options);
-      razorpayInstance.on('payment.failed', (failureResp) => {
-        navigate(
-          `/payment/failed?orderId=${orderData.order.id}&plan=${selectedPlan.id}`,
-          {
-            replace: true,
-            state: {
-              reason:
-                failureResp?.error?.description || 'Payment failed at Razorpay gateway.',
-            },
-          }
-        );
-      });
-      razorpayInstance.open();
-    } catch (err) {
-      setCheckoutState('ready');
-      setPaymentError(err.message || 'Unable to initiate Razorpay payment.');
-    }
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface selection:bg-primary selection:text-on-primary">
       <header className="bg-surface-container-low border-b border-outline-variant">
@@ -180,57 +103,22 @@ export default function CheckoutPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-success font-mono text-xs uppercase">
+          <div className="flex items-center gap-1.5 text-warning font-mono text-xs uppercase">
             <Lock className="w-4 h-4" aria-hidden="true" />
-            <span>Secure</span>
+            <span>Demo Mode</span>
           </div>
         </div>
       </header>
 
       <main className="flex-1 py-8 lg:py-12">
         <div className="max-w-[1040px] mx-auto px-4 md:px-8 flex flex-col gap-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span className="font-mono text-xs uppercase tracking-widest text-primary">
-                ORDER CONFIRMATION
-              </span>
-              <h1 className="font-display text-2xl md:text-4xl font-bold uppercase text-on-surface mt-1">
-                COMPLETE MEMBERSHIP
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-1 bg-surface-container border border-outline-variant rounded-xl p-1 self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => {
-                  setPaymentMode('demo');
-                  setCheckoutState('ready');
-                  setPaymentError('');
-                }}
-                className={`px-3 py-1.5 rounded-[8px] font-mono text-xs uppercase transition-colors ${
-                  paymentMode === 'demo'
-                    ? 'bg-primary text-on-primary font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                Demo QR
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPaymentMode('razorpay');
-                  setCheckoutState('ready');
-                  setPaymentError('');
-                }}
-                className={`px-3 py-1.5 rounded-[8px] font-mono text-xs uppercase transition-colors ${
-                  paymentMode === 'razorpay'
-                    ? 'bg-primary text-on-primary font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                Razorpay (Postponed)
-              </button>
-            </div>
+          <div>
+            <span className="font-mono text-xs uppercase tracking-widest text-primary">
+              DEMO ORDER CONFIRMATION
+            </span>
+            <h1 className="font-display text-2xl md:text-4xl font-bold uppercase text-on-surface mt-1">
+              COMPLETE MEMBERSHIP
+            </h1>
           </div>
 
           {loading ? (
@@ -312,19 +200,19 @@ export default function CheckoutPage() {
                   </div>
                 </section>
 
-                {/* Payment Panel */}
+                {/* Demo QR Simulation Panel */}
                 <section className="lg:col-span-5 bg-surface-container border border-outline-variant rounded-2xl p-6 md:p-8 flex flex-col gap-6">
                   <div className="flex items-center justify-between border-b border-outline-variant pb-4">
                     <div>
                       <span className="font-mono text-xs uppercase text-on-surface-variant">
-                        {paymentMode === 'demo' ? 'SIMULATION MODE' : 'PAYMENT GATEWAY'}
+                        SIMULATION MODE
                       </span>
                       <h2 className="font-display text-xl font-semibold uppercase text-on-surface">
-                        {paymentMode === 'demo' ? 'Demo UPI QR' : 'Razorpay Secure'}
+                        Demo UPI QR
                       </h2>
                     </div>
                     <span className="px-3 py-1 rounded-[8px] bg-surface-container-high border border-outline text-on-surface font-mono text-xs uppercase tracking-wider">
-                      {paymentMode === 'demo' ? 'DEMO' : 'Postponed'}
+                      DEMO
                     </span>
                   </div>
 
@@ -339,9 +227,9 @@ export default function CheckoutPage() {
 
                   {checkoutState === 'processing' && (
                     <div className="flex flex-col items-center text-center gap-4 py-6">
-                      <LoadingIndicator label="Processing request..." />
+                      <LoadingIndicator label="Recording simulated transaction..." />
                       <p className="text-xs text-on-surface-variant">
-                        Please wait while the server records your transaction.
+                        Please wait while the server records your demo simulation.
                       </p>
                     </div>
                   )}
@@ -358,7 +246,7 @@ export default function CheckoutPage() {
                             Payment Cancelled
                           </h3>
                           <p className="text-xs text-on-surface-variant mt-1">
-                            The payment was cancelled. No amount was deducted and no membership was activated.
+                            The demo payment was cancelled. No amount was deducted and no membership was activated.
                           </p>
                         </div>
                       </div>
@@ -372,7 +260,7 @@ export default function CheckoutPage() {
                     </div>
                   )}
 
-                  {checkoutState === 'ready' && paymentMode === 'demo' && (
+                  {checkoutState === 'ready' && (
                     <div className="flex flex-col gap-4">
                       <div className="rounded-xl border border-warning/40 bg-warning-container/40 px-4 py-3 text-xs text-on-warning-container font-semibold text-center">
                         DEMO PAYMENT — No real money will be transferred.
@@ -408,32 +296,6 @@ export default function CheckoutPage() {
                           <span>Cancel</span>
                         </button>
                       </div>
-                    </div>
-                  )}
-
-                  {checkoutState === 'ready' && paymentMode === 'razorpay' && (
-                    <div className="flex flex-col gap-6">
-                      <div className="flex flex-col gap-2 text-xs text-on-surface-variant leading-relaxed">
-                        <div className="flex items-center gap-2 text-on-surface font-medium">
-                          <ShieldCheck
-                            className="w-4 h-4 text-success shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>256-bit SSL Encrypted Razorpay Checkout</span>
-                        </div>
-                        <p>
-                          Razorpay integration is preserved and temporarily postponed until Test/Live credentials are configured.
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handlePayNow}
-                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-[10px] bg-primary text-on-primary font-display text-sm font-bold uppercase tracking-wider hover:bg-primary-hover transition-colors duration-150"
-                      >
-                        <Lock className="w-4 h-4" aria-hidden="true" />
-                        <span>Pay Now — {selectedPlan.formattedPrice}</span>
-                      </button>
                     </div>
                   )}
                 </section>

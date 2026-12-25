@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Download } from 'lucide-react';
 import AdminDashboardLayout from '../../layouts/AdminDashboardLayout';
 import StatusBadge from '../../components/StatusBadge';
 import LoadingIndicator from '../../components/LoadingIndicator';
-import { getAdminMembershipsRequest } from '../../services/adminService';
+import {
+  getAdminMembershipsRequest,
+  downloadAdminCsvRequest,
+} from '../../services/adminService';
 import { formatDate, formatINR } from '../../utils/formatters';
 
 const STATUS_FILTERS = ['ALL', 'ACTIVE', 'SCHEDULED', 'EXPIRED', 'PENDING'];
@@ -13,9 +16,11 @@ export default function AdminMembershipsPage() {
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [expiringSoon, setExpiringSoon] = useState(false);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const fetchMemberships = useCallback(async () => {
     setLoading(true);
@@ -24,6 +29,7 @@ export default function AdminMembershipsPage() {
       const params = { page, limit: 10 };
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (statusFilter !== 'ALL') params.status = statusFilter;
+      if (expiringSoon) params.expiringSoon = 'true';
 
       const data = await getAdminMembershipsRequest(params);
       setMemberships(data.memberships || []);
@@ -33,12 +39,23 @@ export default function AdminMembershipsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, searchQuery, statusFilter]);
+  }, [page, searchQuery, statusFilter, expiringSoon]);
 
   useEffect(() => {
     const timer = setTimeout(fetchMemberships, 200);
     return () => clearTimeout(timer);
   }, [fetchMemberships]);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await downloadAdminCsvRequest('memberships');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <AdminDashboardLayout pageTitle="Membership Management">
@@ -69,10 +86,11 @@ export default function AdminMembershipsPage() {
                 type="button"
                 onClick={() => {
                   setStatusFilter(opt);
+                  setExpiringSoon(false);
                   setPage(1);
                 }}
                 className={`px-3 py-1.5 rounded-[8px] font-mono text-xs uppercase transition-colors ${
-                  statusFilter === opt
+                  statusFilter === opt && !expiringSoon
                     ? 'bg-primary text-on-primary font-semibold'
                     : 'bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface'
                 }`}
@@ -80,6 +98,32 @@ export default function AdminMembershipsPage() {
                 {opt}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={() => {
+                setExpiringSoon((prev) => !prev);
+                setStatusFilter('ALL');
+                setPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-[8px] font-mono text-xs uppercase transition-colors ${
+                expiringSoon
+                  ? 'bg-warning text-on-warning font-semibold'
+                  : 'bg-surface-container border border-outline-variant text-on-surface-variant hover:text-warning'
+              }`}
+            >
+              Expiring (14d)
+            </button>
+
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={handleExport}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-surface-container border border-outline-variant text-xs font-mono uppercase text-on-surface hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{exporting ? 'Exporting...' : 'CSV'}</span>
+            </button>
           </div>
         </div>
 
@@ -100,7 +144,7 @@ export default function AdminMembershipsPage() {
               No Memberships Found
             </p>
             <p className="text-sm text-on-surface-variant">
-              No membership records exist in the database yet or match your filter.
+              No real paid membership records exist yet or match your filter.
             </p>
           </div>
         ) : (
@@ -158,7 +202,7 @@ export default function AdminMembershipsPage() {
 
         <div className="p-4 border-t border-outline-variant bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-4">
           <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-            Total: {pagination.total} membership(s)
+            Total: {pagination.total} membership(s) — Page {pagination.page} of {pagination.totalPages}
           </span>
           <div className="flex items-center gap-1">
             <button
