@@ -95,7 +95,7 @@ A Blueprint file (`render.yaml`) is included at the repository root.
 
 ## 6. Missing Business & Legal Information (Required Before Public Launch)
 
-The following items currently use placeholders in `client/src/components/Footer.jsx` and must be updated with real business details before public launch:
-- **Contact Details:** Physical gym street address, phone number, and support email (`[Gym Street Address Placeholder, City]`, `[+91 00000 00000]`, `[contact@grindspace.example]`).
-- **Legal Pages:** Dedicated **Privacy Policy**, **Terms & Conditions**, and **Refund / Cancellation Policy** pages (currently hash links `#privacy`, `#terms`, and no standalone Refund Policy route).
-- **Testimonials:** Sample testimonials on `HomePage.jsx` are marked `SAMPLE` and should be replaced with verified member testimonials when available.
+The following items currently use placeholders and must be updated with real business details before public commercial launch:
+- **Contact Details (`client/src/components/Footer.jsx`):** Physical gym street address, phone number, support email (`[Gym Street Address Placeholder, City]`, `[+91 00000 00000]`, `[contact@grindspace.example]`), and social profile URLs.
+- **Legal Drafts:** Draft routes `/privacy-policy`, `/terms`, and `/demo-payment-disclaimer` are live and linked in the footer; replace the bracketed entity and contact placeholders in those pages before commercial launch.
+- **SEO & Assets:** `client/public/favicon.svg`, `client/public/robots.txt`, and `client/public/sitemap.xml` are included for `https://grindspace-fitness.vercel.app`.

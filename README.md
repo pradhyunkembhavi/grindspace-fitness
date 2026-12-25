@@ -20,6 +20,7 @@ A full-stack, dark-themed gym membership platform for exploring facilities, regi
 ```text
 GRINDSPACE Fitness/
 ├── client/                 # React + Vite frontend
+│   ├── public/             # favicon.svg, robots.txt, sitemap.xml
 │   ├── src/
 │   │   ├── assets/
 │   │   ├── components/

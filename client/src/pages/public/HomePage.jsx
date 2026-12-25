@@ -16,6 +16,7 @@ import SectionHeading from '../../components/SectionHeading';
 import FeatureCard from '../../components/FeatureCard';
 import MembershipCard from '../../components/MembershipCard';
 import LoadingIndicator from '../../components/LoadingIndicator';
+import usePageMeta from '../../hooks/usePageMeta';
 import { getPlansRequest } from '../../services/planService';
 
 import heroImg from '../../assets/images/home-1.png';
@@ -74,24 +75,24 @@ const FACILITIES = [
   },
 ];
 
-const TESTIMONIALS = [
+const TRAINING_STANDARDS = [
   {
-    quote:
-      '"The calibrated racks and quiet, focused atmosphere make 6 AM sessions something I look forward to every single day."',
-    name: 'Arjun Kulkarni',
-    plan: 'Half Yearly Member',
+    code: 'STANDARD 01',
+    title: 'Zero-Clutter Training Floor',
+    description:
+      'Dedicated strength racks, turf lanes, and conditioning equipment organized for uninterrupted sets without crowding.',
   },
   {
-    quote:
-      '"No crowded gimmick machines—just well-maintained equipment, clean turf, and coaches who actually understand biomechanics."',
-    name: 'Neha Sharma',
-    plan: 'Yearly Member',
+    code: 'STANDARD 02',
+    title: 'Transparent INR Memberships',
+    description:
+      'Four straightforward plans—Monthly, Quarterly, Half Yearly, and Yearly—with zero hidden fees or surprise add-ons.',
   },
   {
-    quote:
-      '"Renewing my plan online takes thirty seconds and I can track my exact validity dates right from my dashboard."',
-    name: 'Vikramaditya Rao',
-    plan: 'Quarterly Member',
+    code: 'STANDARD 03',
+    title: 'Digital Validity Tracking',
+    description:
+      'View your start date, expiry date, remaining days, and renewal status directly from your member dashboard.',
   },
 ];
 
@@ -119,11 +120,15 @@ const FAQS = [
   {
     question: 'How do I contact the gym?',
     answer:
-      'Reach our front desk using the contact details in the footer below during operating hours, or visit the club directly for a guided floor tour.',
+      'Grindspace Fitness is currently operating as a demonstration platform. Official front-desk and club contact details will be published here upon commercial launch.',
   },
 ];
 
 export default function HomePage() {
+  usePageMeta(
+    '',
+    'Grindspace Fitness is a modern strength and conditioning gym platform with transparent INR membership plans and member management.'
+  );
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const [plans, setPlans] = useState([]);
   const [plansLoading, setPlansLoading] = useState(true);
@@ -277,36 +282,31 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Testimonials Section */}
+      {/* Training Standards Section */}
       <section className="py-12 lg:py-20 border-b border-outline-variant bg-surface">
         <div className="max-w-[1280px] mx-auto px-4 md:px-8">
           <SectionHeading
-            eyebrow="COMMUNITY VOICES"
+            eyebrow="THE GRINDSPACE STANDARD"
             title="BUILT IN THE ROOM."
             className="mb-12"
           />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {TESTIMONIALS.map((item) => (
+            {TRAINING_STANDARDS.map((item) => (
               <article
-                key={item.name}
-                className="bg-surface-container border border-outline-variant rounded-2xl p-6 flex flex-col justify-between gap-6 h-full"
+                key={item.code}
+                className="bg-surface-container border border-outline-variant rounded-2xl p-6 flex flex-col justify-between gap-6 h-full hover:border-primary/40 transition-colors duration-200"
               >
-                <p className="font-body text-sm text-on-surface leading-relaxed">
-                  {item.quote}
-                </p>
-                <div className="pt-4 border-t border-outline-variant flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-title text-base font-semibold text-on-surface">
-                      {item.name}
-                    </p>
-                    <p className="font-body text-xs text-on-surface-variant">
-                      {item.plan}
-                    </p>
-                  </div>
-                  <span className="font-mono text-xs text-on-surface-variant">
-                    SAMPLE
+                <div className="flex flex-col gap-3">
+                  <span className="font-mono text-xs uppercase tracking-widest text-primary">
+                    {item.code}
                   </span>
+                  <h3 className="font-display text-xl font-bold uppercase text-on-surface">
+                    {item.title}
+                  </h3>
+                  <p className="font-body text-sm text-on-surface-variant leading-relaxed">
+                    {item.description}
+                  </p>
                 </div>
               </article>
             ))}
